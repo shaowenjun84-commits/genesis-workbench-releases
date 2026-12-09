@@ -60,3 +60,12 @@ jobs:
           const asset=updated.assets.find(a=>a.name===name);assert.equal(asset.digest,'sha256:'+process.env.INSTALLER_SHA256);assert.equal(asset.size,fs.statSync(name).size);
           run(['api','--method','PATCH','repos/'+repo+'/releases/'+release.id,'--input','-'],JSON.stringify({tag_name:tag,target_commitish:updated.target_commitish,draft:false}));console.log('Verified public installer published.');
           NODE
+  mirror:
+    needs: publish
+    uses: ./.github/workflows/qicaiyun.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets:
+      QICAI_ACCESS_KEY_ID: ${{ secrets.QICAI_ACCESS_KEY_ID }}
+      QICAI_SECRET_ACCESS_KEY: ${{ secrets.QICAI_SECRET_ACCESS_KEY }}
+      WORKBENCH_FEED_ED25519: ${{ secrets.WORKBENCH_FEED_ED25519 }}
