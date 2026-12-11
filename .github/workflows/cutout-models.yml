@@ -1,0 +1,32 @@
+name: Mirror verified cutout models
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: mirror-cutout-models
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download and verify the pinned model files and notices
+        run: |
+          curl -fLsS --retry 3 'https://raw.githubusercontent.com/ZhengPeng7/BiRefNet/master/LICENSE' -o 'BiRefNet-LICENSE.txt'
+          echo '92a7089e0915fc32bc40067560b398f1e6a7a5958abd7d04eda393629a5acefb  BiRefNet-LICENSE.txt' | sha256sum --check -
+          curl -fLsS --retry 3 'https://raw.githubusercontent.com/plemeri/InSPyReNet/main/LICENSE' -o 'InSPyReNet-LICENSE.txt'
+          echo '220779c333587f5cd4c8c00124bdf318d59bc41ccbb3058e81cc54f404c2fdb1  InSPyReNet-LICENSE.txt' | sha256sum --check -
+          curl -fLsS --retry 3 'https://github.com/emoro24/birefnet-lite-onnx/releases/download/v2/birefnet-lite-1024-fp16.onnx' -o 'birefnet-lite-v2-1024.onnx'
+          echo '945ef7bcca23823f823ca00a22c1c08fedd9391bff8620658dfe292dfcea0a22  birefnet-lite-v2-1024.onnx' | sha256sum --check -
+          curl -fLsS --retry 3 'https://github.com/yashmishra12/inspyrenet-onnx/releases/download/v1.0.0/inspyrenet_base.onnx' -o 'inspyrenet-base-v1.onnx'
+          echo '31b7b16a77407d0c4a0d00c6c0e2790a53dacf8c0baf0eaa8ab0cc094951d016  inspyrenet-base-v1.onnx' | sha256sum --check -
+      - name: Upload verified resources to Qicaiyun
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.QICAI_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.QICAI_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-west
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          aws configure set default.s3.addressing_style virtual
+          for file in BiRefNet-LICENSE.txt InSPyReNet-LICENSE.txt birefnet-lite-v2-1024.onnx inspyrenet-base-v1.onnx; do
+            aws --endpoint-url https://s3.7caiyun.com s3 cp "$file" "s3://genesis-tauri-pilot-u1x9c82d/workbench-resources/$file" --only-show-errors
+          done
